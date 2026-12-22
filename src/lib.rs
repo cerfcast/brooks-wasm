@@ -22,14 +22,15 @@ use brooks_lib::{
     environment::scope::Scope,
     mel::{
         self,
-        analysis::{MelAnalysisContext, MelOptimizer, MelTypeChecker},
+        analysis::{MelAnalysisContext, MelTypeChecker},
         ast::AstVisitorDriver,
         interpreter::{
             builtins::builtin_builtin_function_interpreters, interpret::MelInterpContext,
-            values::TypedValue,
+            values::Value,
         },
+        optimize::MelOptimizer,
         serializer::{AstTextSerializer, AstTextSerializerContext},
-        types::builtin_function_types,
+        types::{Type, builtin_function_types},
     },
 };
 
@@ -134,7 +135,7 @@ pub fn compile_and_serialize(
     })?;
 
     let driver = AstVisitorDriver {};
-    let visitor = MelOptimizer {};
+    let visitor = MelOptimizer::new_with_builtin_optimizers();
     let result = driver.visit(&compiled, &visitor, result);
 
     let result = result.map_err(|e| {
@@ -164,7 +165,7 @@ pub fn compile_and_serialize(
     let mut interp_context = MelInterpContext::default();
     interp_context = interp_context.update_scopes(
         &(&builtin_builtin_function_interpreters()
-            + &(TryInto::<Scope<TypedValue>>::try_into(&request).expect("TODO")))
+            + &(TryInto::<Scope<Value>>::try_into(&request).expect("TODO")))
             .into(),
     );
 
@@ -184,7 +185,7 @@ pub fn compile_and_serialize(
     let pretty_interpreter_res = match interpret_res.val {
         Some(v) => InterpretResult {
             result: v.to_string(),
-            tpe: v.tpe.to_string(),
+            tpe: Into::<Type>::into(&v).to_string(),
         },
         None => InterpretResult {
             result: "No value generated.".to_string(),
