@@ -29,7 +29,7 @@ import {
   orDefault,
 } from "./Brooks.ts";
 
-const MelCompilerVersion = "0.1.15";
+const MelCompilerVersion = "0.2.00";
 
 type VirtualRequestMethod = "GET" | "POST";
 
@@ -245,56 +245,121 @@ interface TryItOutProps {
 }
 
 function TryItOut({ source, compile }: TryItOutProps) {
-  const exprs = [
-    ["\"Hello,\" . \"World.\"", ""],
-    ["5 + 3", ""],
-    ["req.h.cookie", ""],
-    ["req.method", ""],
-    ['path_element("f", 2)', ""],
-    ["path_element(req.uri.path, 2)", ""],
-    ['path_element("f")', "Will Produce A Arguments/Parameters Error"],
-    ["5 + (8 + 2)", ""],
-    ["true and false", ""],
-    ["5 + false", "Will Produce A Type Error"],
-    ["88 % 2", ""],
-    ["boolean(5)", ""],
-    ['boolean("hello")', ""],
-    ['integer("505")', ""],
-    ["real(true)", ""],
-    ["true ? 5 : 4", ""],
-    ['true ? "a" : false ? "b" : 10', "Will Produce A Type Error"],
-    ["false ? 3 : false ? 8 : (19 + 1) / 2", ""],
-    ['"testing" ~= /t.*ng/', ""],
-    ["567 ~= /t.*ng/", "Will Produce a Type Error"],
-    [
+  class Header {
+    _msg: string;
+    public constructor(msg: string) {
+      this._msg = msg;
+    }
+
+    public msg(): string {
+      return this._msg;
+    }
+  }
+
+  class Example {
+    _source: string;
+    _note: string | undefined;
+
+    public constructor(source: string, note: string | undefined = undefined) {
+      this._source = source;
+      this._note = note;
+    }
+
+    public source(): string {
+      return this._source;
+    }
+    public note(): string | undefined {
+      return this._note;
+    }
+  }
+
+  const exprs: Array<Example | Header> = [
+    new Header("Getting Started ... The Basics"),
+    new Example('"Hello," . "World."'),
+    new Example("5 + 3"),
+    new Example("5 + (8 + 2)", ""),
+    new Example("true and false", ""),
+    new Example("5 + false", "Will produce a type error."),
+    new Example("88 % 2", ""),
+    new Example('true ? "a" : false ? "b" : 10', "Will produce a type error."),
+    new Example("false ? 3 : false ? 8 : (19 + 1) / 2", ""),
+    new Example("true ? 5 : 4", ""),
+
+    new Header("Builtin Variables"),
+    new Example("req.h.cookie"),
+    new Example("req.method", "Change the simulated Request to see effect!"),
+    new Header("Builtin Convenience Functions"),
+    new Example('path_element("/element1/element2/", 2)'),
+    new Example(
+      "path_element(req.uri.path, 2)",
+      "Update the simulated Request so that it has a path with at least 2 elements!",
+    ),
+    new Example(
+      'path_element("f")',
+      "Will produce a arguments/parameters error.",
+    ),
+
+    new Header("Builtin Conversion Functions"),
+    new Example("boolean(5)", ""),
+    new Example('boolean("hello")', ""),
+    new Example('integer("505")', ""),
+    new Example("real(true)", ""),
+
+    new Header("Constructing/Using Regular Expression"),
+    new Example('"testing" ~= /t.*ng/', ""),
+    new Example("567 ~= /t.*ng/", "Will produce a type error."),
+    new Example(
       '"testing" ~= /t[.*ng/',
-      "Will Produce A Regular Expression Compilation Error",
-    ],
-    ["8.8.8.8 ipmatch 8.8.8.8", ""],
-    ["8.8.8.8 ipmatch 2001:0db8:85a3:0000:0000:8a2e:0370:7334", ""],
+      "Will produce a regular expression compilation error.",
+    ),
+
+    new Header("Constructing/Using IP Literals"),
+    new Example('ip("127.0.0.1")', "Home is where the router is."),
+    new Example('ip("::1")'),
+    new Example('ip("8.8.8.8") ipmatch ip("8.8.8.8")', ""),
+    new Example('ip("8.8.8.9") ipmatch ip("8.8.8.0/24")', ""),
+    new Example('ip("8.8.9.9") !ipmatch ip("8.8.8.0/24")', ""),
+    new Example(
+      'ip("8.8.8.8") ipmatch ip("2001:0db8:85a3:0000:0000:8a2e:0370:7334")',
+      "",
+    ),
   ];
   return (
     <>
       <div className="try">
         <b>Try out these MEL expressions:</b>
         <ul>
-          {exprs.map((v: Array<string>, i) => {
-            return (
-              <li key={i}>
-                <a
-                  href="#"
-                  onClick={() => {
-                    source(v[0]);
-                    setTimeout(() => {
-                      compile(v[0]);
-                    }, 1);
-                  }}
-                >
-                  {v[0]}
-                </a>
-                {v[1].length != 0 ? ` - ${v[1]}` : ""}
-              </li>
-            );
+          {exprs.map((v: Example | Header, i) => {
+            if (v instanceof Header) {
+              return (
+                <div className="example_header" key={i}>{v.msg()}</div>
+              );
+            } else if (v instanceof Example) {
+              return (
+                <li key={i}>
+                  <a
+                    className="source_code"
+                    href="#"
+                    onClick={() => {
+                      source(v.source());
+                      setTimeout(() => {
+                        compile(v.source());
+                      }, 1);
+                    }}
+                  >
+                    {v.source()}
+                  </a>
+                  {v.note()
+                    ? (
+                      <span>
+                        <span className="example_note_note">Note: </span>
+                        <span className="example_note_body">{v.note()}</span>
+                      </span>
+                    )
+                    : ""}
+                </li>
+              );
+            }
           })}
         </ul>
       </div>
@@ -320,6 +385,8 @@ function Changelog() {
     "Stylize output.",
     "Infrastructure changes to make deserializing results from Brooks safer.",
     "Support . as the string concatenation operator and . as the member access operator.",
+    "New IP literal syntax",
+    "UI Update",
   ];
   return (
     <>
@@ -481,6 +548,7 @@ function App() {
 
       setError(undefined);
     } catch (e) {
+      console.log(`e: ${e}`);
       const res = from<MelError>(MelError, JSON.parse((e as Error).message));
       if (!isError(res)) {
         setError(res);

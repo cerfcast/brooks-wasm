@@ -50,6 +50,29 @@
   background-color: lightgrey;
 }
 
+.example_header {
+  min-width: 100%;
+  max-width: 100%;
+  margin-top: 15px;
+  border-bottom: 5px black solid;
+  background-color: lightgrey;
+  font-size: larger;
+}
+
+.source_code {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: bold;
+}
+
+.example_note_note {
+  font-weight: bold;
+  margin-left: 1em;
+}
+
+.example_note_body {
+  font-weight: normal;
+}
+
 .request_method_uri {
   display: flex;
   width: 100%;
