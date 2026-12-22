@@ -29,7 +29,7 @@ import {
   orDefault,
 } from "./Brooks.ts";
 
-const MelCompilerVersion = "0.2.00";
+const MelCompilerVersion = "0.3.00";
 
 type VirtualRequestMethod = "GET" | "POST";
 
@@ -305,11 +305,11 @@ function TryItOut({ source, compile }: TryItOutProps) {
     new Example('integer("505")', ""),
     new Example("real(true)", ""),
 
-    new Header("Constructing/Using Regular Expression"),
-    new Example('"testing" ~= /t.*ng/', ""),
-    new Example("567 ~= /t.*ng/", "Will produce a type error."),
+    new Header("Constructing/Using Regular Expressions"),
+    new Example('"testing" ~= regex("t.*ng")', ""),
+    new Example('567 ~= regex("t.*ng")', "Will produce a type error."),
     new Example(
-      '"testing" ~= /t[.*ng/',
+      '"testing" ~= regex("t[.*ng/")',
       "Will produce a regular expression compilation error.",
     ),
 
