@@ -29,7 +29,7 @@ import {
   orDefault,
 } from "./Brooks.ts";
 
-const MelCompilerVersion = "0.3.00";
+const MelCompilerVersion = "0.3.10";
 
 type VirtualRequestMethod = "GET" | "POST";
 
