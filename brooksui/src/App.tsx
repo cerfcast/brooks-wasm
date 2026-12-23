@@ -331,9 +331,7 @@ function TryItOut({ source, compile }: TryItOutProps) {
         <ul>
           {exprs.map((v: Example | Header, i) => {
             if (v instanceof Header) {
-              return (
-                <div className="example_header" key={i}>{v.msg()}</div>
-              );
+              return <div className="example_header" key={i}>{v.msg()}</div>;
             } else if (v instanceof Example) {
               return (
                 <li key={i}>
@@ -352,7 +350,7 @@ function TryItOut({ source, compile }: TryItOutProps) {
                   {v.note()
                     ? (
                       <span>
-                        <span className="example_note_note">Note: </span>
+                        <span className="example_note_note">Note:</span>{" "}
                         <span className="example_note_body">{v.note()}</span>
                       </span>
                     )
@@ -391,13 +389,33 @@ function Changelog() {
   return (
     <>
       <div className="changelog">
-        <b>MEL Compiler Explorer Updates (from newest to oldest):</b>
+        <b>MEL Explorer Updates (from newest to oldest):</b>
         <ol>
           {items.reverse().map((v, i) => {
             return <li key={i}>{v}</li>;
           })}
         </ol>
-        MEL Compiler Explorer Version: {MelCompilerVersion}
+       <div className="footnote">
+          [1]: Yes, we are huge fans of{" "}
+          <a
+            style={{ color: "black" }}
+            href="https://www.xania.org"
+          >
+            Matt Godbolt
+          </a>{" "}
+          and the eponymous{" "}
+          <span style={{ textDecoration: "line-through" }}>godbolt.org</span>
+          {" "}
+          <a
+            style={{ color: "black" }}
+            href="https://www.compiler-explorer.com"
+          >
+            Compiler Explorer
+          </a>. Yes, <span style={{ fontStyle: "italic"}}>of course</span> we named the tool in his honor!
+        </div>
+        <div className="version">
+          MEL Explorer Version: {MelCompilerVersion}
+        </div>
       </div>
     </>
   );
@@ -408,7 +426,10 @@ function About() {
     <>
       <p>
         Use this <i>experimental</i>{" "}
-        metadata expression language (MEL) compiler to explore the power of MEL.
+        metadata expression language (MEL) compiler to explore the power of
+        MEL.<span style={{ verticalAlign: "super", fontSize: "smaller" }}>
+          [1]
+        </span>
         For more information about MEL, check out the{" "}
         <a href="https://datatracker.ietf.org/doc/draft-ietf-cdni-metadata-expression-language/">
           in-progress specification
@@ -567,7 +588,7 @@ function App() {
     <>
       <section>
         <div>
-          <h1>MEL Compiler Explorer</h1>
+          <h1>MEL Explorer</h1>
           <About />
         </div>
 

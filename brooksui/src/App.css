@@ -44,10 +44,22 @@
 .changelog {
   min-width: 100%;
   max-width: 100%;
-  margin: 0 auto;
   float: left;
   border-top: 5px black solid;
   background-color: lightgrey;
+}
+
+.version {
+  width: 100%;
+  font-size: x-small;
+  text-align: right;
+}
+
+.footnote {
+  width: 100%;
+  border-top: 1px black solid;
+  font-size: smaller;
+  float: left;
 }
 
 .example_header {
