@@ -29,7 +29,7 @@ import {
   orDefault,
 } from "./Brooks.ts";
 
-const MelCompilerVersion = "0.3.20";
+const MelCompilerVersion = "0.4.20";
 
 type VirtualRequestMethod = "GET" | "POST";
 
@@ -323,6 +323,7 @@ function TryItOut({ source, compile }: TryItOutProps) {
       'ip("8.8.8.8") ipmatch ip("2001:0db8:85a3:0000:0000:8a2e:0370:7334")',
       "",
     ),
+    new Example('string(ip("8.8.8.8"))', "Convert an IP address back to a string."),
   ];
   return (
     <>
@@ -385,6 +386,7 @@ function Changelog() {
     "Support . as the string concatenation operator and . as the member access operator.",
     "New IP literal syntax",
     "UI Update",
+    "Updates from Brooks mean better optimization.",
   ];
   return (
     <>

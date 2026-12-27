@@ -19,17 +19,18 @@ use serde::{Deserialize, Serialize};
 use wasm_bindgen::prelude::*;
 
 use brooks_lib::{
-    environment::scope::Scope,
+    environment::scope::{Scope, Scopes},
+    logging::LogMsgs,
     mel::{
         self,
-        analysis::{MelAnalysisContext, MelTypeChecker},
+        analysis::MelTypeChecker,
         ast::AstVisitorDriver,
         interpreter::{
-            builtins::builtin_builtin_function_interpreters, interpret::MelInterpContext,
+            builtins::builtin_builtin_function_interpreters,
             values::Value,
         },
         optimize::MelOptimizer,
-        serializer::{AstTextSerializer, AstTextSerializerContext},
+        serializer::AstTextSerializer,
         types::{Type, builtin_function_types},
     },
 };
@@ -116,12 +117,12 @@ pub fn compile_and_serialize(
     })?;
 
     let driver = AstVisitorDriver {};
-    let visitor = MelTypeChecker {};
-    let mut context = MelAnalysisContext::default();
 
-    context = context.update_scopes(&(&builtin_function_types() + &(&request).into()).into());
+    let mut visitor = MelTypeChecker {
+        tys: (&builtin_function_types() + &(&request).into()).into(),
+    };
 
-    let result = driver.visit(&compiled, &visitor, context).map_err(|e| {
+    let result = driver.visit(&compiled, &mut visitor).map_err(|e| {
         JsError::new(
             &serde_json::to_string(&InterpretError {
                 msg: (e.error).to_string(),
@@ -135,8 +136,8 @@ pub fn compile_and_serialize(
     })?;
 
     let driver = AstVisitorDriver {};
-    let visitor = MelOptimizer::new_with_builtin_optimizers();
-    let result = driver.visit(&compiled, &visitor, result);
+    let mut visitor = MelOptimizer::new_with_builtin_optimizers();
+    let result = driver.visit(&result, &mut visitor);
 
     let result = result.map_err(|e| {
         JsError::new(
@@ -151,56 +152,35 @@ pub fn compile_and_serialize(
         )
     })?;
 
-    let result = result.expr.ok_or(JsError::new(
-        &serde_json::to_string(&InterpretError {
-            msg: "Could not analyze expression: No analyzed expression produced.".to_string(),
-            location: InterpretErrorLocation {
-                start: 0,
-                extent: 0,
-            },
-        })
-        .expect("Could not serialize error"),
-    ))?;
+    let interp_scops: Scopes<Value> = (&builtin_builtin_function_interpreters()
+        + &(TryInto::<Scope<Value>>::try_into(&request).expect("TODO")))
+        .into();
 
-    let mut interp_context = MelInterpContext::default();
-    interp_context = interp_context.update_scopes(
-        &(&builtin_builtin_function_interpreters()
-            + &(TryInto::<Scope<Value>>::try_into(&request).expect("TODO")))
-            .into(),
-    );
+    let mut logs = LogMsgs::default();
 
-    let interpret_res = mel::interpreter::interpret(&result, interp_context).map_err(|e| {
-        JsError::new(
-            &serde_json::to_string(&InterpretError {
-                msg: (e.error).to_string(),
-                location: InterpretErrorLocation {
-                    start: e.location.start,
-                    extent: e.location.extent,
-                },
-            })
-            .expect("Could not serialize error"),
-        )
-    })?;
+    let interpreted_value = mel::interpreter::interpret(&result, &interp_scops, &mut logs)
+        .map_err(|e| {
+            JsError::new(
+                &serde_json::to_string(&InterpretError {
+                    msg: (e.error).to_string(),
+                    location: InterpretErrorLocation {
+                        start: e.location.start,
+                        extent: e.location.extent,
+                    },
+                })
+                .expect("Could not serialize error"),
+            )
+        })?;
 
-    let pretty_interpreter_res = match interpret_res.val {
-        Some(v) => InterpretResult {
-            result: v.to_string(),
-            tpe: Into::<Type>::into(&v).to_string(),
-        },
-        None => InterpretResult {
-            result: "No value generated.".to_string(),
-            tpe: "".to_string(),
-        },
+    let interpreted_res = InterpretResult {
+        result: interpreted_value.to_string(),
+        tpe: Into::<Type>::into(&interpreted_value).to_string(),
     };
 
     let driver = AstVisitorDriver {};
-    let visitor = AstTextSerializer {};
-    let context = AstTextSerializerContext {
-        serialized: "".to_string(),
-        indent: 0,
-    };
+    let mut visitor = AstTextSerializer::default();
 
-    let result = driver.visit(&result, &visitor, context).map_err(|_| {
+    let result = driver.visit(&result, &mut visitor).map_err(|_| {
         JsError::new(
             &serde_json::to_string(&InterpretError {
                 msg: "Could not serialize the AST".to_string(),
@@ -214,7 +194,7 @@ pub fn compile_and_serialize(
     })?;
 
     Ok(vec![
-        result.serialized,
-        serde_json::to_string(&pretty_interpreter_res).expect("Could not serialize the result."),
+        result,
+        serde_json::to_string(&interpreted_res).expect("Could not serialize the result."),
     ])
 }
